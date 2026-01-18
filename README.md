@@ -509,9 +509,26 @@ This project demonstrates key data analytics competencies:
 
 ---
 
-## 📜 License
+## 📜 Licensing
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+### Code License
+All source code and scripts in this repository are licensed under the **MIT License**  
+(see the `LICENSE` file).
+
+### Dataset License
+The dataset file (`ebay_headphones_listings.csv`) is provided for **educational and research purposes only**.
+
+**Dataset License:**  
+Creative Commons Attribution–NonCommercial 4.0 International (CC BY-NC 4.0)
+
+The dataset:
+- Is derived from publicly available eBay listings
+- Contains no private or personal data
+- Must not be used for commercial resale or redistribution
+
+This project is not affiliated with or endorsed by eBay Inc.
+
+
 
 ---
 
