@@ -26,6 +26,10 @@ import re
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
+from queue import Queue
+import threading
 
 import pandas as pd
 from selenium import webdriver
@@ -97,16 +101,29 @@ CSV_COLUMNS = [
     'color'
 ]
 
-# Rate Limiting Configuration
-MIN_DELAY = 1  # seconds
-MAX_DELAY = 3  # seconds
-
-# MIN_DELAY = 2  # seconds
-# MAX_DELAY = 5  # seconds
+# Rate Limiting Configuration (reduced for parallel processing)
+MIN_DELAY = 0.5  # seconds
+MAX_DELAY = 1.5  # seconds
 
 # Test mode limits
 TEST_MAX_PAGES = 1
 TEST_MAX_PRODUCTS = 10
+
+# Parallel Processing Configuration
+MAX_WORKERS = 1  # Number of parallel browser instances
+BATCH_SIZE = 10  # Process products in batches
+
+# Thread-safe locks
+csv_lock = Lock()
+stats_lock = Lock()
+
+# Global statistics
+stats = {
+    'total_processed': 0,
+    'total_new': 0,
+    'total_updated': 0,
+    'total_failed': 0
+}
 
 # ============================================================================
 # HELPER FUNCTIONS
@@ -860,41 +877,147 @@ def load_existing_data(csv_path):
 
 def save_to_csv(data, csv_path):
     """
-    Save or update product data in CSV file.
+    Thread-safe save or update product data in CSV file.
     
     Args:
         data (dict): Product data dictionary
         csv_path (Path): Path to CSV file
     """
-    # Ensure directory exists
-    csv_path.parent.mkdir(parents=True, exist_ok=True)
-    
-    # Load existing data
-    if csv_path.exists():
-        df = pd.read_csv(csv_path)
-    else:
-        df = pd.DataFrame(columns=CSV_COLUMNS)
-    
-    # Check if listing already exists
-    listing_id = data.get('listing_id')
-    
-    if listing_id and listing_id in df['listing_id'].values:
-        # Update existing row
-        idx = df[df['listing_id'] == listing_id].index[0]
+    with csv_lock:
+        # Ensure directory exists
+        csv_path.parent.mkdir(parents=True, exist_ok=True)
         
-        # Only update fields that are None in existing data
-        for col in CSV_COLUMNS:
-            if pd.isna(df.loc[idx, col]) and data.get(col) is not None:
-                df.loc[idx, col] = data[col]
+        # Load existing data
+        if csv_path.exists():
+            df = pd.read_csv(csv_path)
+        else:
+            df = pd.DataFrame(columns=CSV_COLUMNS)
         
-        print(f"    Updated existing record: {listing_id}")
-    else:
-        # Append new row
-        df = pd.concat([df, pd.DataFrame([data])], ignore_index=True)
-        print(f"    Added new record: {listing_id}")
+        # Check if listing already exists
+        listing_id = data.get('listing_id')
+        is_update = False
+        
+        if listing_id and listing_id in df['listing_id'].values:
+            # Update existing row
+            idx = df[df['listing_id'] == listing_id].index[0]
+            
+            # Only update fields that are None in existing data
+            for col in CSV_COLUMNS:
+                if pd.isna(df.loc[idx, col]) and data.get(col) is not None:
+                    df.loc[idx, col] = data[col]
+            
+            is_update = True
+        else:
+            # Append new row
+            df = pd.concat([df, pd.DataFrame([data])], ignore_index=True)
+        
+        # Save to CSV
+        df.to_csv(csv_path, index=False)
+        
+        return is_update
+
+
+def update_stats(new=False, updated=False, failed=False):
+    """Thread-safe statistics update."""
+    with stats_lock:
+        stats['total_processed'] += 1
+        if new:
+            stats['total_new'] += 1
+        if updated:
+            stats['total_updated'] += 1
+        if failed:
+            stats['total_failed'] += 1
+
+
+def scrape_product_worker(product_url, csv_path, processed_urls):
+    """
+    Worker function to scrape a single product (runs in parallel).
     
-    # Save to CSV
-    df.to_csv(csv_path, index=False)
+    Args:
+        product_url (str): URL of product to scrape
+        csv_path (Path): Path to CSV file
+        processed_urls (set): Set of already processed URLs
+        
+    Returns:
+        tuple: (success, is_new, url)
+    """
+    # Check if already processed
+    if product_url in processed_urls:
+        return False, False, product_url
+    
+    # Create a new driver for this thread
+    driver = setup_driver()
+    
+    try:
+        # Extract product data
+        product_data = extract_product_data(driver, product_url)
+        
+        # Save to CSV
+        if product_data['listing_id']:
+            is_update = save_to_csv(product_data, csv_path)
+            update_stats(new=not is_update, updated=is_update)
+            processed_urls.add(product_url)
+            return True, not is_update, product_url
+        else:
+            update_stats(failed=True)
+            return False, False, product_url
+            
+    except Exception as e:
+        print(f"    ✗ Worker error for {product_url}: {str(e)}")
+        update_stats(failed=True)
+        return False, False, product_url
+    finally:
+        driver.quit()
+
+
+def scrape_products_parallel(product_urls, csv_path, processed_urls, max_workers=MAX_WORKERS):
+    """
+    Scrape multiple products in parallel using ThreadPoolExecutor.
+    
+    Args:
+        product_urls (list): List of product URLs to scrape
+        csv_path (Path): Path to CSV file
+        processed_urls (set): Set of already processed URLs
+        max_workers (int): Number of parallel workers
+        
+    Returns:
+        int: Number of successfully scraped products
+    """
+    successful = 0
+    
+    # Filter out already processed URLs
+    urls_to_scrape = [url for url in product_urls if url not in processed_urls]
+    
+    if not urls_to_scrape:
+        print("  All products already processed.")
+        return 0
+    
+    print(f"  Scraping {len(urls_to_scrape)} products with {max_workers} parallel workers...")
+    
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        # Submit all tasks
+        future_to_url = {
+            executor.submit(scrape_product_worker, url, csv_path, processed_urls): url 
+            for url in urls_to_scrape
+        }
+        
+        # Process completed tasks
+        for future in as_completed(future_to_url):
+            url = future_to_url[future]
+            try:
+                success, is_new, _ = future.result()
+                if success:
+                    successful += 1
+                    status = "NEW" if is_new else "UPDATED"
+                    print(f"    ✓ [{status}] {url[:80]}...")
+                    
+                    # Small delay to be respectful
+                    time.sleep(0.5)
+                    
+            except Exception as e:
+                print(f"    ✗ Failed {url}: {str(e)}")
+    
+    return successful
 
 
 # ============================================================================
@@ -920,10 +1043,9 @@ def main():
     print(f"Output CSV: {csv_path}")
     print("="*80)
     
-    # Setup driver
+    # Setup driver for URL extraction only
     driver = setup_driver()
     processed_urls = set()
-    product_count = 0
     
     try:
         # Load existing data
@@ -967,51 +1089,41 @@ def main():
                     print("  No products found. Skipping page.")
                     continue
                 
-                # Scrape each product
-                for product_url in product_urls:
-                    # Check if already processed
-                    if product_url in processed_urls:
-                        print(f"    Skipping (already processed): {product_url}")
-                        continue
-                    
-                    # Test mode limit
-                    if TEST_MODE and product_count >= TEST_MAX_PRODUCTS:
-                        print(f"\n*** Test mode limit reached ({TEST_MAX_PRODUCTS} products) ***")
-                        break
-                    
-                    # Extract product data
-                    product_data = extract_product_data(driver, product_url)
-                    
-                    # Save to CSV
-                    if product_data['listing_id']:
-                        save_to_csv(product_data, csv_path)
-                        processed_urls.add(product_url)
-                        product_count += 1
-                    
-                    # Rate limiting
-                    random_delay()
+                # Apply test mode limit
+                if TEST_MODE:
+                    product_urls = product_urls[:TEST_MAX_PRODUCTS]
                 
-                # Test mode limit check (break outer loop)
-                if TEST_MODE and product_count >= TEST_MAX_PRODUCTS:
+                # Scrape products in parallel
+                scraped = scrape_products_parallel(product_urls, csv_path, processed_urls)
+                
+                print(f"  ✓ Page {page_num} complete: {scraped}/{len(product_urls)} products scraped")
+                print(f"  Stats: {stats['total_new']} new, {stats['total_updated']} updated, {stats['total_failed']} failed")
+                
+                # Test mode limit check
+                if TEST_MODE and stats['total_processed'] >= TEST_MAX_PRODUCTS:
+                    print(f"\n*** Test mode limit reached ({TEST_MAX_PRODUCTS} products) ***")
                     break
                 
-                # Delay between pages
-                random_delay()
+                # Small delay between pages
+                time.sleep(2)
             
             # Test mode limit check (break category loop)
-            if TEST_MODE and product_count >= TEST_MAX_PRODUCTS:
+            if TEST_MODE and stats['total_processed'] >= TEST_MAX_PRODUCTS:
                 break
         
         print("\n" + "="*80)
         print("SCRAPING COMPLETE!")
-        print(f"Total products scraped: {product_count}")
+        print(f"Total processed: {stats['total_processed']}")
+        print(f"  - New records: {stats['total_new']}")
+        print(f"  - Updated records: {stats['total_updated']}")
+        print(f"  - Failed: {stats['total_failed']}")
         print(f"Output saved to: {csv_path}")
         print("="*80)
         
     except KeyboardInterrupt:
         print("\n\n*** Scraping interrupted by user ***")
         print(f"Progress saved to: {csv_path}")
-        print(f"Products scraped before interruption: {product_count}")
+        print(f"Products processed: {stats['total_processed']} (New: {stats['total_new']}, Updated: {stats['total_updated']})")
     
     except Exception as e:
         print(f"\n\n*** ERROR: {str(e)} ***")

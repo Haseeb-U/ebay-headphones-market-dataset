@@ -1,4 +1,7 @@
 selenium>=4.16.0
 beautifulsoup4>=4.12.2
 pandas>=2.1.4
+numpy>=1.26.0
 lxml>=5.1.0
+matplotlib>=3.8.0
+seaborn>=0.13.2

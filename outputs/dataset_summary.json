@@ -1,0 +1,19 @@
+{
+  "Dataset Information": {
+    "Total Rows": 13142,
+    "Total Columns": 28,
+    "Memory Usage (MB)": 25.92,
+    "Duplicate Rows": 0,
+    "Overall Completeness (%)": 74.52
+  },
+  "Numeric Columns Count": 13,
+  "Categorical Columns Count": 15,
+  "Unique Brands": 1179,
+  "Unique Sellers": 3690,
+  "Price Statistics": {
+    "Min": 0.99,
+    "Max": 9999.0,
+    "Mean": 70.76,
+    "Median": 34.99
+  }
+}

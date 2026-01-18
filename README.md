@@ -1,215 +1,520 @@
-# eBay Headphones Web Scraper
+# 🎧 eBay Headphones Market Intelligence Dataset
 
-Automated web scraper for collecting comprehensive headphone listings data from eBay.
+<p align="center">
+  <strong>A comprehensive dataset of 13,000+ eBay headphone listings for market analysis and data science projects</strong>
+</p>
 
-## Features
+<p align="center">
+  <img src="pic.jpg" alt="eBay - Data Source" width="80%" />
+</p>
 
-- ✅ Scrapes 20+ eBay category/brand pages with full pagination support
-- ✅ Extracts 40+ data fields per product (pricing, specs, seller info, etc.)
-- ✅ Intelligent duplicate handling - updates incomplete records
-- ✅ Ethical scraping with rate limiting (2-5 second delays)
-- ✅ Test mode for quick validation
-- ✅ Resume capability - picks up where it left off
-- ✅ Anti-bot detection countermeasures
+<p align="center">
+  <em>Data sourced from publicly available eBay listings</em>
+</p>
 
-## Installation
+---
 
-1. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+## 📋 Table of Contents
 
-2. **Ensure Chrome browser is installed** (required for Selenium WebDriver)
+1. [Project Overview](#-project-overview)
+2. [Problem Statement](#-problem-statement)
+3. [Solution Approach](#-solution-approach)
+4. [Dataset Overview](#-dataset-overview)
+5. [Data Fields](#-data-fields)
+6. [Data Source](#-data-source)
+7. [Web Scraping Methodology](#%EF%B8%8F-web-scraping-methodology)
+8. [Exploratory Data Analysis](#-exploratory-data-analysis)
+9. [Repository Structure](#-repository-structure)
+10. [Tools & Technologies](#%EF%B8%8F-tools--technologies)
+11. [How to Use](#-how-to-use)
+12. [Analysis Use Cases](#-analysis-use-cases)
+13. [Challenges Faced](#-challenges-faced)
+14. [Limitations](#%EF%B8%8F-limitations)
+15. [Portfolio Value](#-portfolio-value)
+16. [Data Source Disclaimer](#%EF%B8%8F-data-source-disclaimer)
+17. [Author](#-author)
 
-## Usage
+---
 
-### Test Mode (Recommended First Run)
+## 📌 Project Overview
 
-Scrape only the first page of one category (max 10 products) to validate everything works:
+This project presents a **real-world market intelligence dataset** collected from **publicly available eBay headphone listings** using ethical web scraping techniques. The goal is to demonstrate an **end-to-end data analytics workflow** — from data collection to cleaning, exploration, and insight generation — suitable for **portfolio, research, and educational purposes**.
 
-```bash
-python notebooks/01_web_scraping.py --test
+The dataset captures detailed information about headphone products, pricing strategies, seller reputation, and customer engagement, enabling meaningful analysis of trends in the online electronics resale market.
+
+---
+
+## 🎯 Problem Statement
+
+Online marketplaces like eBay contain valuable market intelligence data, but accessing this information at scale presents several challenges:
+
+**Key Issues Identified:**
+- Publicly available listing data is scattered across thousands of pages
+- No structured dataset exists for headphone market analysis
+- Manual data collection is time-consuming and error-prone
+- Need for ethical data collection practices that respect platform policies
+
+**Objective:** Build an ethical web scraping pipeline to collect, structure, and prepare eBay headphone listing data for market analysis and data science applications.
+
+---
+
+## 💡 Solution Approach
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│  eBay Public    │────▶│  Ethical Web    │────▶│  Structured     │
+│  Listings       │     │  Scraping       │     │  CSV Dataset    │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+                               │
+                               ▼
+                        ┌─────────────────┐
+                        │  Data Cleaning  │
+                        │  & Validation   │
+                        └─────────────────┘
 ```
 
-Output: `dataset/test_sample.csv`
+**Workflow:**
+1. **URL Collection** — Gather product URLs from 20+ eBay category/brand pages
+2. **Data Extraction** — Scrape detailed product information from each listing
+3. **Rate Limiting** — Implement ethical delays between requests
+4. **Duplicate Handling** — Update incomplete records, avoid duplicates
+5. **Data Storage** — Export clean, structured CSV dataset
+6. **Validation** — Verify data quality and completeness
 
-### Full Scrape
+---
 
-⚠️ **Warning**: This will take several hours due to rate limiting and thousands of pages to scrape.
+## 📦 Dataset Overview
 
-```bash
-python notebooks/01_web_scraping.py
-```
+| Metric | Value |
+|--------|-------|
+| **Dataset Name** | `ebay_headphones_listings.csv` |
+| **Total Listings** | 13,142 |
+| **Total Columns** | 28 structured fields |
+| **Data Source** | eBay (public listings) |
+| **Format** | CSV |
+| **Update Type** | Snapshot (single scrape) |
+| **Scrape Date** | January 2026 |
 
-Output: `dataset/ebay_headphones_listings.csv`
+Each row represents a **single public eBay headphone listing**, enriched with product, pricing, seller, and engagement attributes.
 
-### Data Validation
+---
 
-After scraping, validate data quality:
+## 🧾 Data Fields
 
-```bash
-python notebooks/validate_data.py
-```
+### 🔑 Identification (3 fields)
 
-Or for test data:
+| Field | Description |
+|-------|-------------|
+| `listing_id` | Unique eBay listing identifier |
+| `listing_url` | Direct URL to the listing page |
+| `scrape_timestamp` | Date and time of data collection |
 
-```bash
-python notebooks/validate_data.py dataset/test_sample.csv
-```
+### 🎧 Product Information (8 fields)
 
-## Data Fields (40+)
+| Field | Description |
+|-------|-------------|
+| `title` | Product listing title |
+| `brand` | Manufacturer brand name |
+| `model` | Product model name/number |
+| `category` | Product category |
+| `headphone_type` | Form factor (Over-Ear / On-Ear / In-Ear) |
+| `wireless` | Wireless connectivity (True/False) |
+| `noise_cancelling` | Active noise cancellation feature |
+| `color` | Product color |
 
-The scraper extracts the following fields for each listing:
+### 💰 Pricing & Sales (5 fields)
 
-### Identification
-- `listing_id` - eBay item ID
-- `listing_url` - Full product URL
-- `scrape_timestamp` - When data was collected
+| Field | Description |
+|-------|-------------|
+| `price` | Listed price value |
+| `currency` | Price currency (USD, EUR, etc.) |
+| `shipping_price` | Shipping cost |
+| `listing_type` | Sale format (Auction / Buy It Now / Best Offer) |
+| `bids_count` | Number of bids (for auctions) |
 
-### Product Details
-- `title`, `brand`, `model`, `category`
-- `headphone_type` - Over-Ear / On-Ear / In-Ear
-- `wireless`, `noise_cancelling` - Boolean features
-- `type`, `color` - Additional attributes
+### 📦 Condition & Inventory (3 fields)
 
-### Pricing
-- `price`, `currency`, `shipping_price`, `total_price`
-- `original_price`, `discount_percent`
-- `listing_type`, `buying_format`
-- `auction_time_left`, `bids_count`
+| Field | Description |
+|-------|-------------|
+| `condition` | Item condition (New, Used, Refurbished, etc.) |
+| `quantity_available` | Available stock quantity |
+| `sold_count` | Number of units sold |
 
-### Condition & Inventory
-- `condition` - New / Used / Refurbished / Open Box
-- `quantity_available`, `sold_count`
+### 🧑 Seller Information (4 fields)
 
-### Seller Information
-- `seller_username`, `seller_feedback_score`
-- `seller_positive_percent`, `seller_location`
+| Field | Description |
+|-------|-------------|
+| `seller_username` | Seller's eBay username |
+| `seller_feedback_score` | Seller's feedback rating score |
+| `seller_positive_percent` | Percentage of positive feedback |
+| `seller_location` | Seller's geographic location |
 
-### Reviews & Engagement
-- `rating`, `reviews_count`, `watchers_count`
+### ⭐ Engagement & Shipping (5 fields)
 
-### Shipping & Returns
-- `shipping_type`, `estimated_delivery`, `returns_accepted`
+| Field | Description |
+|-------|-------------|
+| `rating` | Product rating (if available) |
+| `reviews_count` | Number of product reviews |
+| `watchers_count` | Number of users watching the listing |
+| `shipping_type` | Shipping method (Free, Paid, etc.) |
+| `returns_accepted` | Whether returns are accepted |
 
-## How It Works
+---
 
-### Phase 1: Listing Page Crawl
-- Visits each category/brand page across all pagination
-- Extracts product URLs (links containing `/itm/` or `/p/`)
+## 📊 Data Source
 
-### Phase 2: Product Detail Scrape  
-- Visits each product URL
-- Extracts all 40+ fields using CSS selectors
-- Saves to CSV with duplicate detection
+| Attribute | Details |
+|-----------|---------|
+| **Source** | eBay Public Listings |
+| **Categories Scraped** | 20+ headphone categories and brands |
+| **Brands Covered** | Sony, Bose, Beats, Apple, JBL, Sennheiser, Skullcandy, and more |
+| **Data Access** | Public listings only (no login required) |
+| **Collection Method** | Ethical web scraping with rate limiting |
 
-### Duplicate Handling
-- Uses `listing_id` as unique identifier
-- If product already exists in CSV:
-  - **Complete data**: Skip
-  - **Missing fields**: Update with new data
-- If new product: Append to CSV
+### Categories Included
+- All Headphones
+- Brand-specific: Bose, Beats, Sony, JBL, Apple, Sennheiser, Skullcandy, Audio-Technica, Jabra, and more
+- Type-specific: In-Ear, Over-Ear, Wireless
+- Listing types: Auction, Buy It Now, Best Offer
 
-### Rate Limiting
-- Random 2-5 second delays between requests
-- Prevents overwhelming eBay's servers
-- Reduces risk of IP blocking
+---
 
-## Troubleshooting
+## ⚙️ Web Scraping Methodology
 
-### "Timeout loading page" Error
+### Ethical Scraping Practices
 
-This is usually due to eBay's anti-bot detection. Try:
+| Practice | Implementation |
+|----------|----------------|
+| **Rate Limiting** | Random delays (0.5-1.5 seconds) between requests |
+| **Public Data Only** | No login, cookies, or private data accessed |
+| **Robots.txt Respect** | Only publicly accessible pages scraped |
+| **Error Handling** | Graceful handling of timeouts and failures |
+| **Duplicate Prevention** | Intelligent deduplication with updates |
 
-1. **Run in test mode first** to verify Chrome WebDriver works
-2. **Increase delays** - Edit `MIN_DELAY` and `MAX_DELAY` in the script
-3. **Use VPN** if your IP is rate-limited
-4. **Manual intervention** - If CAPTCHA appears, solve it manually in the browser
+### Technical Implementation
 
-### "No products found" Error
+- **URL Extraction:** Automated pagination through category pages
+- **Data Parsing:** BeautifulSoup for HTML parsing with multiple fallback selectors
+- **Browser Automation:** Selenium WebDriver for dynamic content loading
+- **Stealth Mode:** Realistic browser headers and user agent rotation
+- **Test Mode:** Quick validation with limited scraping for development
 
-Possible causes:
-- eBay changed their HTML structure (update CSS selectors)
-- Network connectivity issues
-- eBay blocking automated access
+> ⚠️ **Note:** Parallel execution capabilities exist in the code but were **disabled during data collection** to respect ethical scraping practices.
 
-### Chrome WebDriver Issues
+---
 
-Install/update ChromeDriver:
-```bash
-# Windows (using scoop)
-scoop install chromedriver
-
-# Or download manually
-https://chromedriver.chromium.org/
-```
-
-## Project Structure
+## 📁 Repository Structure
 
 ```
 ebay-headphones-market-dataset/
-├── notebooks/
-│   ├── 01_web_scraping.py      # Main scraper script
-│   └── validate_data.py         # Data validation script
-├── dataset/
-│   ├── ebay_headphones_listings.csv  # Full scrape output
-│   └── test_sample.csv               # Test mode output
-└── requirements.txt             # Python dependencies
+│
+├── 📄 README.md                        # Project documentation
+├── 📄 LICENSE                          # License information
+├── 📄 requirements.txt                 # Python dependencies
+├── 📄 pic.jpg                          # Project header image
+│
+├── 📁 dataset/
+│   └── 📄 ebay_headphones_listings.csv # Main dataset (13,142 listings)
+│
+├── 📁 notebooks/
+│   ├── 📓 01_data_inspection_local.ipynb  # Data exploration notebook (local)
+│
+├── 📁 outputs/
+│   ├── 📄 dataset_summary.json         # Summary statistics
+│   ├── 📊 brand_analysis.png           # Brand distribution visualization
+│   ├── 📊 condition_analysis.png       # Condition analysis visualization
+│   ├── 📊 data_quality_summary.png     # Data quality overview
+│   ├── 📊 feature_analysis.png         # Wireless & ANC features
+│   ├── 📊 headphone_type_analysis.png  # Headphone type distribution
+│   ├── 📊 missing_values_analysis.png  # Missing data patterns
+│   ├── 📊 price_analysis.png           # Price distribution charts
+│   └── 📊 seller_analysis.png          # Seller metrics visualization
+│
+└── 📁 scripts/
+    └── 📄 01_web_scraping.py           # Web scraping script
 ```
 
-## Scraping Configuration
+---
 
-Edit these constants in `01_web_scraping.py`:
+## 📊 Exploratory Data Analysis
 
+The dataset has been thoroughly analyzed with comprehensive visualizations. Below are key insights from the exploratory data analysis:
+
+### 📈 Data Quality Overview
+
+<p align="center">
+  <img src="outputs/data_quality_summary.png" alt="Data Quality Summary" width="90%" />
+</p>
+
+The dataset shows **74.52% overall completeness** with most critical fields having high fill rates. The visualization above shows completeness by column and overall data health.
+
+---
+
+### 🔍 Missing Values Analysis
+
+<p align="center">
+  <img src="outputs/missing_values_analysis.png" alt="Missing Values Analysis" width="90%" />
+</p>
+
+Missing value patterns reveal which fields are consistently available across listings and which require handling during analysis.
+
+---
+
+### 💰 Price Analysis
+
+<p align="center">
+  <img src="outputs/price_analysis.png" alt="Price Analysis" width="90%" />
+</p>
+
+**Key Price Insights:**
+| Metric | Value |
+|--------|-------|
+| **Minimum Price** | $0.99 |
+| **Maximum Price** | $9,999.00 |
+| **Mean Price** | $70.76 |
+| **Median Price** | $34.99 |
+
+The price distribution shows a right-skewed pattern typical of e-commerce marketplaces, with most listings in the $25-100 range.
+
+---
+
+### 🎧 Brand Analysis
+
+<p align="center">
+  <img src="outputs/brand_analysis.png" alt="Brand Analysis" width="90%" />
+</p>
+
+**Dataset includes 1,179 unique brands** with major players like Sony, Bose, Beats, Apple, JBL, and Sennheiser dominating the market share.
+
+---
+
+### 📦 Condition Analysis
+
+<p align="center">
+  <img src="outputs/condition_analysis.png" alt="Condition Analysis" width="90%" />
+</p>
+
+Analysis of item conditions (New, Used, Refurbished, etc.) and their impact on pricing strategies.
+
+---
+
+### 🎯 Headphone Type Distribution
+
+<p align="center">
+  <img src="outputs/headphone_type_analysis.png" alt="Headphone Type Analysis" width="90%" />
+</p>
+
+Distribution across In-Ear, Over-Ear, and On-Ear form factors with corresponding price ranges.
+
+---
+
+### ⭐ Seller Analysis
+
+<p align="center">
+  <img src="outputs/seller_analysis.png" alt="Seller Analysis" width="90%" />
+</p>
+
+**3,690 unique sellers** in the dataset with feedback scores and positive rating percentages analyzed.
+
+---
+
+### 📡 Feature Analysis (Wireless & ANC)
+
+<p align="center">
+  <img src="outputs/feature_analysis.png" alt="Feature Analysis" width="90%" />
+</p>
+
+Distribution of wireless connectivity and Active Noise Cancellation (ANC) features across listings.
+
+---
+
+## 🛠️ Tools & Technologies
+
+| Tool | Purpose | Version |
+|------|---------|---------|
+| **Python** | Primary programming language | 3.10+ |
+| **Selenium** | Browser automation for dynamic content | 4.x |
+| **BeautifulSoup** | HTML parsing and data extraction | 4.x |
+| **Pandas** | Data manipulation and analysis | 2.x |
+| **NumPy** | Numerical operations | 1.x |
+| **Matplotlib** | Static visualizations | 3.x |
+| **Seaborn** | Statistical data visualization | 0.13+ |
+| **lxml** | Fast XML/HTML parsing | 4.x |
+| **Jupyter Notebook** | Interactive data analysis | 7.x |
+
+---
+
+## 🚀 How to Use
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/Haseeb-U/ebay-headphones-market-dataset.git
+cd ebay-headphones-market-dataset
+```
+
+### 2. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Load the Dataset
 ```python
-# Rate limiting
-MIN_DELAY = 2  # seconds
-MAX_DELAY = 5  # seconds
+import pandas as pd
 
-# Test mode limits
-TEST_MAX_PAGES = 1
-TEST_MAX_PRODUCTS = 10
+# Load the dataset
+df = pd.read_csv('dataset/ebay_headphones_listings.csv')
 
-# Category URLs (add/remove as needed)
-CATEGORY_URLS = {
-    'all_headphones': {...},
-    'bose': {...},
-    # ... etc
-}
+# Quick overview
+print(f"Total listings: {len(df):,}")
+print(f"Columns: {df.shape[1]}")
+df.head()
 ```
 
-## Legal & Ethical Considerations
+### 4. Explore the Data
+```python
+# Price statistics by brand
+df.groupby('brand')['price'].describe()
 
-⚠️ **Important**:
-- Respect eBay's Terms of Service and robots.txt
-- This scraper is for research/educational purposes only
-- Rate limiting is implemented to be respectful to eBay's servers
-- Do not use scraped data for commercial purposes without permission
+# Listing type distribution
+df['listing_type'].value_counts()
 
-## Known Limitations
+# Top sellers by feedback score
+df.nlargest(10, 'seller_feedback_score')[['seller_username', 'seller_feedback_score']]
+```
 
-- No CAPTCHA solving (requires manual intervention)
-- Sequential processing (not parallel)
-- Single IP address (no proxy rotation)
-- May encounter rate limiting on large scrapes
+### 5. View Analysis Outputs
+All visualizations from the data inspection notebook are saved in the `outputs/` folder:
+- `brand_analysis.png` - Brand distribution charts
+- `price_analysis.png` - Price distribution and statistics
+- `condition_analysis.png` - Condition vs price analysis
+- `seller_analysis.png` - Seller metrics visualization
+- `feature_analysis.png` - Wireless & ANC features
+- `data_quality_summary.png` - Overall data quality
+- `dataset_summary.json` - Summary statistics in JSON format
 
-## Future Enhancements
+---
 
-- [ ] Add proxy rotation for large-scale scraping
-- [ ] Implement parallel processing for faster scraping
-- [ ] Add CAPTCHA solver integration
-- [ ] Create incremental update mode (only new listings)
-- [ ] Add database storage option (in addition to CSV)
+## 📈 Analysis Use Cases
 
-## Support
+This dataset enables various market intelligence analyses:
 
-If you encounter issues:
+| Use Case | Description |
+|----------|-------------|
+| 📊 **Price Analysis** | Price distribution across brands and conditions |
+| 🎯 **Listing Comparison** | Auction vs Buy It Now performance analysis |
+| ⭐ **Seller Analysis** | Reputation vs pricing power correlation |
+| 🔥 **Demand Estimation** | Using watchers and bids as demand proxies |
+| 🎧 **Feature Pricing** | Premium analysis for wireless, ANC features |
+| 🌍 **Geographic Insights** | Seller location distribution and pricing |
+| 📦 **Condition Impact** | Price differences by item condition |
+| 📈 **Market Trends** | Brand popularity and market share analysis |
 
-1. Check the console output for specific error messages
-2. Run in test mode to isolate the problem
-3. Verify Chrome and ChromeDriver are up to date
-4. Check network connectivity
+---
 
-## License
+## 🚧 Challenges Faced
 
-For educational and research purposes only. Respect eBay's Terms of Service.
+| Challenge | Description | Solution |
+|-----------|-------------|----------|
+| **Dynamic Content** | eBay pages load content via JavaScript | Selenium WebDriver for browser automation |
+| **Rate Limiting** | Risk of being blocked for excessive requests | Random delays and respectful scraping pace |
+| **Data Inconsistency** | Varying page structures across listings | Multiple fallback CSS selectors |
+| **Missing Data** | Some fields not available on all listings | Graceful handling with null values |
+| **Duplicate Listings** | Same products appearing in multiple categories | Deduplication by listing ID |
+| **Pagination** | Navigating through thousands of pages | Automated pagination with page tracking |
+
+---
+
+## ⚠️ Limitations
+
+| Limitation | Description |
+|------------|-------------|
+| **Snapshot Data** | Single point-in-time capture; prices and availability change |
+| **Geographic Bias** | Primarily US-based listings due to eBay's default location |
+| **Missing Fields** | Some listings lack complete information |
+| **Category Coverage** | Focused on headphones; not representative of all eBay electronics |
+| **Temporal Scope** | Data reflects market conditions at scrape time only |
+
+### Recommendations for Improvement
+- Implement periodic scraping for time-series analysis
+- Expand to international eBay domains
+- Add image URLs and product specifications
+- Include historical price tracking
+
+---
+
+## 💼 Portfolio Value
+
+This project demonstrates key data analytics competencies:
+
+| Skill | Demonstration |
+|-------|---------------|
+| **Web Scraping** | Ethical data collection from dynamic websites |
+| **Data Engineering** | Pipeline design for large-scale data extraction |
+| **Data Cleaning** | Handling messy, real-world data |
+| **Exploratory Data Analysis** | Comprehensive EDA with visualizations |
+| **Data Visualization** | Professional charts using Matplotlib & Seaborn |
+| **Python Programming** | Advanced use of Selenium, BeautifulSoup, Pandas |
+| **Market Intelligence** | Understanding e-commerce data structures |
+| **Documentation** | Clear, professional project documentation |
+
+**Suitable For:**
+- 💼 Data Analyst portfolios
+- 📊 Kaggle datasets and competitions
+- 🎓 Educational and research projects
+- 🔬 Market research demonstrations
+- 💻 Technical interview showcases
+
+---
+
+## ⚖️ Data Source Disclaimer
+
+> **Disclaimer:**
+>
+> This dataset was collected from **publicly available eBay listings** for **educational and research purposes only**.
+>
+> No personal or private user data was collected.
+>
+> The dataset is **not intended for commercial use** and respects eBay's public data access policies.
+>
+> This project is **not affiliated with, endorsed by, or connected to eBay Inc.**
+
+**Usage Terms:**
+- ✅ Educational use
+- ✅ Research purposes
+- ✅ Portfolio demonstrations
+- ✅ Non-commercial analysis
+- ⚠️ Commercial use — Not recommended; verify platform terms
+
+---
+
+## 👤 Author
+
+**Haseeb Uddin**  
+*Data Analyst*
+
+| Platform | Link |
+|----------|------|
+| 🐙 GitHub | [github.com/Haseeb-U](https://github.com/Haseeb-U) |
+| 💼 LinkedIn | [linkedin.com/in/haseeb-uddin-q](https://www.linkedin.com/in/haseeb-uddin-q/) |
+| 📊 Kaggle | [kaggle.com/haseebhsb](https://www.kaggle.com/haseebhsb) |
+
+---
+
+## 🌟 Acknowledgements
+
+- **[eBay](https://www.ebay.com/)** — Data source (public listings)
+- **[Selenium](https://www.selenium.dev/)** — Browser automation framework
+- **[BeautifulSoup](https://www.crummy.com/software/BeautifulSoup/)** — HTML parsing library
+- **[Pandas](https://pandas.pydata.org/)** — Data manipulation library
+
+---
+
+## 📜 License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
+---
+
+<p align="center">
+  ⭐ If you find this dataset useful, please consider giving it a star! ⭐
+</p>
